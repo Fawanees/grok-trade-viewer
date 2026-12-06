@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grok Trade · Paper Viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grok Trade">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+:root{--bg:#0b0f14;--card:#121923;--line:#1f2a37;--tx:#e5e7eb;--mut:#8b97a7;--g:#22c55e;--r:#ef4444;--y:#eab308;--b:#38bdf8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow-x:hidden}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+h1{font-size:18px;margin:0;letter-spacing:.2px}
+.badge{font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--y);border:1px solid #4a3d0a;background:#1d1905;padding:3px 8px;border-radius:999px}
+.gear{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:4px 10px;font-size:16px}
+.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.g{color:var(--g);border-color:#14532d;background:#06200f}.pill.y{color:var(--y);border-color:#5a4a07;background:#1f1a04}.pill.r{color:var(--r);border-color:#7f1d1d;background:#250a0a}.pill.n{color:var(--mut);border-color:var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:0 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bal{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.05;font-variant-numeric:tabular-nums}
+.pnl{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.sub{color:var(--mut);font-size:13px;margin-top:6px}
+.kv{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--mut);font-size:13px}.kv b{color:var(--tx);font-weight:600}
+.up{color:var(--g)}.dn{color:var(--r)}.flat{color:var(--mut)}
+.empty{color:var(--mut);font-size:14px;padding:6px 0}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .t{font-weight:700}.row .m{color:var(--mut);font-size:13px}.row .r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.mint{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--mut)}
+button.cp{background:none;border:1px solid var(--line);color:var(--b);border-radius:6px;font-size:11px;padding:1px 6px;margin-left:4px}
+button.cp.ok{color:var(--g)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.tools input[type=search],.settings input[type=text]{flex:1;min-width:140px;background:#0b1118;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:9px 10px;font-size:16px}
+.tog{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:14px;user-select:none}
+.tog input{width:18px;height:18px}
+.btn{background:#16212e;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:9px 12px;font-size:14px}
+.settings{display:none;margin-bottom:12px}.settings.open{display:block}
+.settings .line{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.hint{color:var(--mut);font-size:12px}
+.banner{background:#1d1905;border:1px solid #4a3d0a;color:var(--y);border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.banner.err{background:#250a0a;border-color:#7f1d1d;color:#fca5a5}
+/* scan feed: mobile = stacked compact rows */
+.scan{border-top:1px solid var(--line);padding:9px 0;display:grid;gap:3px 10px;grid-template-columns:1fr auto;grid-template-areas:"coin ent" "meta meta" "gate gate"}
+.scan.hd{display:none}
+.scan .coin{grid-area:coin;min-width:0;overflow-wrap:anywhere}.scan .ent{grid-area:ent;text-align:right}
+.scan .meta{grid-area:meta;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--mut)}
+.scan .meta b{color:var(--tx);font-weight:600}
+.scan .gate{grid-area:gate;font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.scan .c{display:none}
+.sym{font-weight:700}
+.yes{color:#052e16;background:var(--g);font-weight:800;font-size:12px;border-radius:6px;padding:2px 8px}
+.no{color:var(--mut);font-size:12px}
+.scan.new{animation:flash 4s ease-out}
+@keyframes flash{0%{background:#14391f;box-shadow:inset 3px 0 0 var(--g)}100%{background:transparent;box-shadow:inset 3px 0 0 transparent}}
+.more{width:100%;margin-top:8px}
+@media(min-width:900px){
+  .bal{font-size:56px}
+  .scan{grid-template-columns:78px minmax(190px,1.5fr) 80px 90px 62px 90px 62px minmax(120px,1.6fr) 62px;grid-template-areas:none;align-items:center;gap:8px;padding:7px 4px;font-size:13px}
+  .scan.hd{display:grid;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px;border-top:0}
+  .scan .coin,.scan .ent,.scan .meta,.scan .gate{grid-area:auto}
+  .scan .meta{display:contents}
+  .scan .meta span{display:none}.scan .c{display:block;font-variant-numeric:tabular-nums}
+  .scan .gate{font-size:12px}.scan .ent{text-align:left}
+  .mobonly{display:none}
+}
+.row .r small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Grok Trade</h1>
+  <span class="badge">PAPER ACCOUNT · SIMULATED</span>
+  <button class="gear" id="gear" aria-label="Settings">⚙</button>
+</header>
+
+<div class="settings card" id="settings">
+  <h2>Data source</h2>
+  <div class="line"><input type="text" id="url" placeholder="Access link, gist id, or snapshot URL" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <button class="btn" id="saveurl">Save &amp; refresh</button></div>
+  <div class="line"><button class="btn" id="loadfile">Load snapshot file…</button><input type="file" id="file" accept=".json,application/json" hidden>
+  <span class="hint">…or drag &amp; drop a snapshot.json anywhere on this page. The live phone link uses a private #g= hash (saved on this device). Read-only: no trading controls.</span></div>
+</div>
+
+<div class="status">
+  <span class="pill n" id="pill"><i></i><span id="pilltx">connecting…</span></span>
+  <span id="feednote"></span>
+  <span id="upd">not loaded yet</span>
+</div>
+<div id="banners"></div>
+
+<section class="card" id="acct">
+  <h2><span>Paper balance</span><span id="acctsrc"></span></h2>
+  <div class="bal" id="bal">—</div>
+  <div class="pnl" id="pnl"></div>
+  <div class="sub" id="asof"></div>
+  <div class="kv" id="kv"></div>
+</section>
+
+<section class="card pos"><h2><span>Open positions</span><span id="npos"></span></h2><div id="positions"></div></section>
+<section class="card"><h2><span>Recent closed trades</span><span id="ntr"></span></h2><div id="trades"></div><button class="btn more" id="moretr" hidden>Show more</button></section>
+
+<section class="card">
+  <h2><span>Live scan feed</span><span id="nscan"></span></h2>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search symbol, mint, gate, reason" autocapitalize="off" autocorrect="off">
+    <label class="tog"><input type="checkbox" id="eo"> Entered only</label>
+  </div>
+  <div id="feed"></div>
+  <button class="btn more" id="morefeed" hidden>Show more</button>
+</section>
+<div class="hint" style="text-align:center">Simulated money only · no wallet, no keys, no orders · <span id="refreshhint">refreshes automatically</span></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var DEFAULT_URL = "__DEFAULT_URL__";           // filled in the Windows package; empty when served from the box
+var POLL_MS = 12000;                           // 60s when reading a gist
+var $ = function(id){return document.getElementById(id)};
+var state = {snap:null, fetchedAt:0, lastOk:0, err:null, seen:null, shownTrades:5, shownScans:60, source:'', fileMode:false, rateUntil:0};
+
+function gistId(){
+  var h=(location.hash||'')+(location.search||'');
+  var m=h.match(/[?#&]g=([a-fA-F0-9]{20,})/);
+  if(m){ try{localStorage.setItem('gtv.gist',m[1])}catch(e){} return m[1]; }
+  try{return localStorage.getItem('gtv.gist')||''}catch(e){return ''}
+}
+function parseGistFrom(text){
+  if(!text) return '';
+  var m=String(text).match(/(?:[?#&]g=|gist\.github\.com\/(?:[^/]+\/)?|githubusercontent\.com\/[^/]+\/)([a-fA-F0-9]{20,})/);
+  if(m) return m[1];
+  if(/^[a-fA-F0-9]{20,}$/.test(text.trim())) return text.trim();
+  return '';
+}
+function pollMs(){ return gistId() ? 60000 : POLL_MS; }
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function n(v){return typeof v==='number'&&isFinite(v)}
+function usd(v,d){if(!n(v))return '—';d=d==null?2:d;var s=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return (v<0?'−':'')+'$'+s}
+function susd(v){if(!n(v))return '—';return (v>0?'+':v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function spct(v,d){if(!n(v))return '—';return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d==null?2:d)+'%'}
+function cls(v){return !n(v)||v===0?'flat':v>0?'up':'dn'}
+function short(m){m=String(m||'');return m.length>14?m.slice(0,6)+'…'+m.slice(-4):m}
+function compact(v){if(!n(v))return '—';var a=Math.abs(v);return a>=1e6?'$'+(v/1e6).toFixed(2)+'M':a>=1e3?'$'+(v/1e3).toFixed(1)+'k':'$'+v.toFixed(0)}
+function ago(sec){if(!n(sec))return '—';sec=Math.max(0,Math.round(sec));if(sec<60)return sec+'s ago';if(sec<3600)return Math.floor(sec/60)+'m '+(sec%60)+'s ago';if(sec<86400)return Math.floor(sec/3600)+'h '+Math.floor(sec%3600/60)+'m ago';return Math.floor(sec/86400)+'d ago'}
+function age(min){if(!n(min))return '—';if(min<1)return Math.round(min*60)+'s';if(min<90)return Math.round(min)+'m';if(min<2880)return (min/60).toFixed(1)+'h';return (min/1440).toFixed(1)+'d'}
+function tm(ep){if(!n(ep))return '—';var d=new Date(ep*1000);return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})}
+function dtm(ep){if(!n(ep))return '—';var d=new Date(ep*1000);return d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function fx(v,d){return n(v)?v.toFixed(d==null?2:d):'—'}
+
+/* ---------- data source ---------- */
+function pageToken(){try{return new URLSearchParams(location.search).get('k')||''}catch(e){return ''}}
+function onPages(){return /\.github\.io$/i.test(location.hostname)}
+function resolveUrl(){
+  if(gistId()) return 'gist:'+gistId();
+  var saved=''; try{saved=localStorage.getItem('gtv.url')||''}catch(e){}
+  if(saved) return saved;
+  if((location.protocol==='http:'||location.protocol==='https:') && !onPages()){
+    var k=pageToken(); return location.origin+'/snapshot.json'+(k?('?k='+encodeURIComponent(k)):'');
+  }
+  return (DEFAULT_URL&&DEFAULT_URL.indexOf('__')!==0)?DEFAULT_URL:'';
+}
+function withBust(u){return u+(u.indexOf('?')>=0?'&':'?')+'_='+Date.now()}
+var inflight=false;
+function poll(){
+  if(state.fileMode||inflight) return;
+  if(state.rateUntil && Date.now()<state.rateUntil){render();return}
+  var id=gistId(), u=resolveUrl();
+  if(!id && !u){state.err='No data source yet. Open the access link you were given, or tap ⚙ and load a snapshot.json file.';render();$('settings').classList.add('open');return}
+  inflight=true;
+  var ac=('AbortController' in window)?new AbortController():null, to=setTimeout(function(){ac&&ac.abort()},12000);
+  var p;
+  if(id){
+    /* api.github.com is fresh (~0.7s). The raw gist URL is cached for 5 minutes even with a cache-buster. */
+    p=fetch('https://api.github.com/gists/'+encodeURIComponent(id)+'?ts='+Date.now(),{
+      cache:'no-store', signal:ac?ac.signal:undefined,
+      headers:{'Accept':'application/vnd.github+json'}
+    }).then(function(r){
+      if(r.status===403||r.status===429){
+        var reset=parseInt(r.headers.get('X-RateLimit-Reset')||'0',10);
+        state.rateUntil=(reset?reset*1000:Date.now()+15*60*1000);
+        throw new Error('GitHub rate limit, retrying later');
+      }
+      if(!r.ok) throw new Error('HTTP '+r.status+' from GitHub');
+      return r.json();
+    }).then(function(g){
+      var files=g.files||{};
+      var f=files['snapshot.json']||files[Object.keys(files)[0]];
+      if(!f) throw new Error('gist has no snapshot.json');
+      if(f.truncated && f.raw_url) return fetch(f.raw_url+(f.raw_url.indexOf('?')>=0?'&':'?')+'ts='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+      return JSON.parse(f.content);
+    });
+  } else {
+    p=fetch(withBust(u),{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){
+      if(!r.ok) throw new Error(r.status===404?'HTTP 404 (wrong or missing access key / tunnel moved?)':'HTTP '+r.status);
+      return r.json();
+    });
+  }
+  p.then(function(j){accept(j,id?'gist':'live');state.err=null;state.lastOk=Date.now();state.rateUntil=0}).catch(function(e){
+    state.err='Can\u2019t reach the data ('+(e&&e.name==='AbortError'?'timeout':(e&&e.message)||e)+'). Showing the last data; retrying…';
+  }).then(function(){clearTimeout(to);inflight=false;render()});
+}
+function accept(j,src){
+  if(!j||typeof j!=='object'||!j.account) throw new Error('not a snapshot file');
+  var prev=state.snap; state.snap=j; state.fetchedAt=Date.now(); state.source=src;
+  /* new-arrival detection for the scan feed */
+  var keys={}, fresh={}, list=j.scans||[];
+  list.forEach(function(s){var k=skey(s);keys[k]=1;if(state.seen&&!state.seen[k])fresh[k]=Date.now()});
+  state.newKeys=Object.assign({},state.newKeys||{},fresh);
+  state.seen=keys;
+}
+function skey(s){return [s.mint,s.ts,s.gate,s.reason].join('|')}
+
+/* ---------- rendering ---------- */
+function feedPill(f){
+  var p=$('pill'),t=$('pilltx'),note=$('feednote');
+  if(!f){p.className='pill n';t.textContent='feed: no data';note.textContent='';return}
+  var lat=f.latestS, med=f.medianS, shown=n(lat)?lat:med, c;
+  if(f.connected===false){c='r';t.textContent='WS disconnected'+(n(shown)?' · '+shown.toFixed(1)+'s':'')}
+  else if(!n(shown)){c='n';t.textContent=(f.kind==='websocket'?'WS connected':'Polling')+' · no delay yet'}
+  else{c=shown<3?'g':shown<=15?'y':'r';t.textContent=(f.kind==='websocket'?'WS ':'Polling ')+shown.toFixed(1)+'s'}
+  p.className='pill '+c;
+  var bits=[];
+  if(n(med))bits.push('median '+med.toFixed(1)+'s');
+  if(n(f.p90S))bits.push('p90 '+f.p90S.toFixed(1)+'s');
+  if(n(lat))bits.push('latest '+lat.toFixed(1)+'s');
+  bits.push(f.connected===false?'disconnected':'connected');
+  note.textContent=(f.kind==='websocket'?'WebSocket feed: ':'Data feed: ')+bits.join(' · ')+(f.kind==='poll'?' (WebSocket not active yet)':'');
+}
+function copyBtn(m){return '<button class="cp" data-m="'+esc(m)+'" aria-label="Copy mint">copy</button>'}
+function render(){
+  var s=state.snap, b=$('banners'), html='';
+  if(state.err) html+='<div class="banner err">'+esc(state.err)+'</div>';
+  if(s&&s.scanIsSample) html+='<div class="banner">SAMPLE scan data (built from funnel.csv): the scanner log isn\u2019t live yet.</div>';
+  b.innerHTML=html;
+  if(!s){return}
+  feedPill(s.feed);
+  var a=s.account||{};
+  $('bal').textContent=usd(a.balance);
+  var pc=cls(a.pnlUsd);
+  $('pnl').className='pnl '+pc;
+  $('pnl').textContent=susd(a.pnlUsd)+'  ('+spct(a.pnlPct)+')';
+  $('acctsrc').textContent='start '+usd(a.startCash,0);
+  $('asof').textContent='As of '+(s.asOfMt||'')+' · '+(s.asOfUtc||'');
+  $('kv').innerHTML='<span>Cash <b>'+usd(a.cash)+'</b></span><span>Open value <b>'+usd(a.openValue)+'</b></span><span>Realized <b class="'+cls(a.realizedPnl)+'">'+susd(a.realizedPnl)+'</b></span><span>Trades <b>'+(a.closedCount||0)+'</b> ('+(a.wins||0)+'W / '+(a.losses||0)+'L)</span><span>Bot <b>'+(a.botRunning?'running':'stopped')+'</b></span>';
+  /* positions */
+  var ps=s.openPositions||[]; $('npos').textContent=ps.length+' open';
+  $('positions').innerHTML=ps.length?ps.map(function(p){
+    return '<div class="row"><div><span class="t">'+esc(p.symbol||'?')+'</span> <span class="mint">'+esc(short(p.mint))+'</span>'+copyBtn(p.mint)+
+      '<div class="m">entry '+esc(p.entryPxText||fx(p.entryPx,8))+' → last '+esc(p.lastPxText||fx(p.lastPx,8))+(n(p.heldMin)?' · held '+age(p.heldMin):'')+'</div></div>'+
+      '<div class="r '+cls(p.pnlPct)+'">'+spct(p.pnlPct)+'<small>'+susd(p.pnlUsd)+'</small></div></div>';
+  }).join(''):'<div class="empty">No open positions right now.</div>';
+  /* closed trades */
+  var ts=s.closedTrades||[]; $('ntr').textContent=(a.closedCount||ts.length)+' closed';
+  var shown=ts.slice(0,state.shownTrades);
+  $('trades').innerHTML=ts.length?shown.map(function(t){
+    return '<div class="row"><div><span class="t">'+esc(t.symbol||'?')+'</span> <span class="mint">'+esc(short(t.mint))+'</span>'+copyBtn(t.mint)+
+      '<div class="m">'+esc(dtm(t.exitTs))+' · held '+age(t.holdMin)+(n(t.peakMult)?' · peak '+t.peakMult.toFixed(2)+'x':'')+'<br>'+esc(t.reason||'')+'</div></div>'+
+      '<div class="r '+cls(t.pnlUsd)+'">'+spct(t.pnlPct)+'<small>'+susd(t.pnlUsd)+'</small></div></div>';
+  }).join(''):'<div class="empty">No closed trades yet.</div>';
+  $('moretr').hidden=ts.length<=state.shownTrades;
+  renderFeed();
+  updAgo();
+}
+function renderFeed(){
+  var s=state.snap; if(!s) return;
+  var q=$('q').value.trim().toLowerCase(), eo=$('eo').checked, all=s.scans||[];
+  var list=all.filter(function(r){
+    if(eo&&!r.entered) return false;
+    if(!q) return true;
+    return [r.symbol,r.mint,r.pool,r.gate,r.reason,r.result].join(' ').toLowerCase().indexOf(q)>=0;
+  });
+  $('nscan').textContent=list.length+' of '+all.length+(s.scanIsSample?' · sample':'');
+  var now=Date.now(), shown=list.slice(0,state.shownScans), nk=state.newKeys||{};
+  var h='<div class="scan hd"><div>Seen</div><div>Coin</div><div>Launched</div><div>Liquidity</div><div>Top10</div><div>Vol 5m</div><div>B/S</div><div>Gate / reason</div><div>Entered</div></div>';
+  h+=shown.map(function(r){
+    var isNew=nk[skey(r)]&&now-nk[skey(r)]<4500;
+    var gate=(r.gate||'—')+(r.result?' '+r.result:'')+(r.reason?' · '+r.reason:'');
+    var ws=n(r.wsImb)?' · WS imb '+fx(r.wsImb,2):'';
+    var fw=r.fwd&&n(r.fwd.chgPct)?' · now <b class="'+cls(r.fwd.chgPct)+'">'+spct(r.fwd.chgPct,1)+'</b>':'';
+    var m5=n(r.chg5m)?' · 5m '+spct(r.chg5m,1):'';
+    return '<div class="scan'+(isNew?' new':'')+'">'+
+      '<div class="c">'+esc(tm(r.ts))+'</div>'+
+      '<div class="coin"><span class="sym">'+esc(r.symbol||'?')+'</span> <span class="mint">'+esc(short(r.mint))+'</span>'+copyBtn(r.mint)+'<span class="mobonly mint"> · '+esc(tm(r.ts))+'</span></div>'+
+      '<div class="c">'+(n(r.ageMin)?esc(age(r.ageMin))+' old':'—')+'</div>'+
+      '<div class="c">'+esc(compact(r.liq))+'</div>'+
+      '<div class="c">'+(n(r.top10)?fx(r.top10,1)+'%':'—')+'</div>'+
+      '<div class="c">'+esc(compact(r.vol5m))+(n(r.chg5m)?'<br><span class="'+cls(r.chg5m)+'">'+spct(r.chg5m,0)+'</span>':'')+'</div>'+
+      '<div class="c">'+(n(r.bsRatio)?fx(r.bsRatio,2):'—')+'</div>'+
+      '<div class="gate">'+esc(gate)+'</div>'+
+      '<div class="ent">'+(r.entered?'<span class="yes">ENTERED</span>':'<span class="no">no</span>')+'</div>'+
+      '<div class="meta"><span>Liq <b>'+esc(compact(r.liq))+'</b></span><span>Top10 <b>'+(n(r.top10)?fx(r.top10,1)+'%':'—')+'</b></span><span>Vol5m <b>'+esc(compact(r.vol5m))+'</b></span><span>B/S <b>'+(n(r.bsRatio)?fx(r.bsRatio,2):'—')+'</b></span>'+(n(r.ageMin)?'<span>Age <b>'+esc(age(r.ageMin))+'</b></span>':'')+(m5?'<span>'+m5.slice(3)+'</span>':'')+(ws?'<span>'+esc(ws.slice(3))+'</span>':'')+(fw?'<span>'+fw.slice(3)+'</span>':'')+'</div>'+
+      '</div>';
+  }).join('');
+  if(!list.length) h+='<div class="empty">'+(all.length?'No coins match the filter.':'Waiting for the scanner…')+'</div>';
+  $('feed').innerHTML=h;
+  $('morefeed').hidden=list.length<=state.shownScans;
+}
+function updAgo(){
+  var el=$('upd');
+  if(state.fileMode&&state.snap){el.textContent='Loaded from file · snapshot '+ago(Date.now()/1000-(state.snap.asOfEpoch||0));return}
+  if(!state.fetchedAt){el.textContent=state.err?'not connected':'loading…';return}
+  var sec=(Date.now()-state.fetchedAt)/1000, snapAge=state.snap&&n(state.snap.asOfEpoch)?Date.now()/1000-state.snap.asOfEpoch:NaN;
+  var t='Last updated '+Math.round(sec)+' s ago';
+  if(n(snapAge)&&snapAge>45&&snapAge<86400*30) t+=' · exporter data is '+Math.round(snapAge)+' s old';
+  el.textContent=t;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.classList&&t.classList.contains('cp')){
+    var m=t.getAttribute('data-m'); copyText(m);t.textContent='copied';t.classList.add('ok');setTimeout(function(){t.textContent='copy';t.classList.remove('ok')},1200);
+  }
+});
+function copyText(m){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(m).catch(function(){fallbackCopy(m)});return}
+  fallbackCopy(m);
+}
+function fallbackCopy(m){var ta=document.createElement('textarea');ta.value=m;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(ta)}
+$('gear').onclick=function(){$('settings').classList.toggle('open');$('url').value=gistId()? (location.origin+location.pathname+'#g='+gistId()) : (resolveUrl()||'');};
+$('saveurl').onclick=function(){var v=$('url').value.trim(),g=parseGistFrom(v);try{if(g){localStorage.setItem('gtv.gist',g);if(history.replaceState) history.replaceState(null,'','#g='+g);}else if(v){localStorage.setItem('gtv.url',v)}else{localStorage.removeItem('gtv.url');localStorage.removeItem('gtv.gist')}}catch(e){}state.fileMode=false;state.err=null;poll()};
+$('loadfile').onclick=function(){$('file').click()};
+$('file').onchange=function(){if(this.files[0])readFile(this.files[0]);this.value=''};
+function readFile(f){var r=new FileReader();r.onload=function(){try{accept(JSON.parse(r.result),'file');state.fileMode=true;state.err=null;render()}catch(e){state.err='That file isn\u2019t a valid snapshot.json ('+e.message+')';render()}};r.readAsText(f)}
+['dragenter','dragover'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault()})});
+document.addEventListener('drop',function(e){e.preventDefault();var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)readFile(f)});
+$('q').oninput=renderFeed;$('eo').onchange=renderFeed;
+$('moretr').onclick=function(){state.shownTrades+=10;render()};
+$('morefeed').onclick=function(){state.shownScans+=60;renderFeed()};
+document.addEventListener('visibilitychange',function(){if(!document.hidden && (!state.lastOk || Date.now()-state.lastOk>15000)) poll()});
+setInterval(function(){if(!document.hidden)poll()},pollMs());setInterval(updAgo,1000);
+if($('refreshhint')) $('refreshhint').textContent = gistId() ? 'refreshes about every 60 s' : 'refreshes every 12 s';
+/* PWA: network-first page, never cache snapshot/gist data. Manifest is static (no secrets). */
+(function(){
+  var l=document.createElement('link'); l.rel='manifest';
+  var k=pageToken();
+  l.href='manifest.webmanifest'+(k?('?k='+encodeURIComponent(k)):'');
+  document.head.appendChild(l);
+})();
+if((location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1') && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches) document.body.classList.add('standalone');
+poll();
+window.__gtv={state:state,render:render};
+})();
+</script>
+</body>
+</html>
