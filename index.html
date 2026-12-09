@@ -321,7 +321,7 @@ input[type=search],input[type=text]{width:100%;background:#03060a;border:1px sol
 <script>
 (function(){
 'use strict';
-var BUILD='20261209-0742';
+var BUILD='20261209-1511';
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v){return typeof v==='number'&&isFinite(v)}
@@ -364,30 +364,62 @@ function parseGistFrom(t){
 var inflight=false,pollTimer=null;
 function nextDelay(){
   if(S.rateUntil&&Date.now()<S.rateUntil)return Math.max(30000,S.rateUntil-Date.now()+2000);
-  if(S.errN>0)return Math.min(600000,60000*Math.pow(2,S.errN-1));
+  if(S.errN>0)return Math.min(60000,5000*Math.pow(2,S.errN-1));
   return 60000;
 }
 function schedule(){clearTimeout(pollTimer);pollTimer=setTimeout(function(){if(vis())poll();else schedule()},nextDelay())}
+/* Data loading. Primary: GitHub API (fresh). If that request fails at the network level (Safari says "Load failed"),
+   fall back to the gist's raw file (CORS ok, but GitHub's CDN may serve a copy up to 5 min old).
+   The last good snapshot is kept on the phone so a failed load still shows data instead of empty panels. */
+var RAW_FALLBACK_BASE='https://gist.githubusercontent.com/Fawanees/';
+function withTimeout(ms){
+  var ac=('AbortController' in window)?new AbortController():null,to=setTimeout(function(){ac&&ac.abort()},ms);
+  return {signal:ac?ac.signal:undefined,done:function(){clearTimeout(to)}};
+}
+function viaApi(id){
+  var t=withTimeout(15000);
+  return fetch('https://api.github.com/gists/'+encodeURIComponent(id)+'?ts='+Date.now(),{cache:'no-store',signal:t.signal,headers:{'Accept':'application/vnd.github+json'}}).then(function(r){
+    if(r.status===403||r.status===429){var reset=parseInt(r.headers.get('X-RateLimit-Reset')||'0',10);S.rateUntil=reset?reset*1000:Date.now()+15*60*1000;var e=new Error('GitHub rate limit, backing off');e.rate=true;throw e}
+    if(!r.ok)throw new Error('HTTP '+r.status+' from GitHub');
+    return r.json();
+  }).then(function(g){
+    var files=g.files||{},f=files['snapshot.json']||files[Object.keys(files)[0]];
+    if(!f)throw new Error('gist has no snapshot.json');
+    if(f.raw_url){S.rawUrl=f.raw_url;try{localStorage.setItem('gtv.raw',f.raw_url)}catch(x){}}
+    if(f.truncated&&f.raw_url)return viaRaw(id);
+    return JSON.parse(f.content);
+  }).then(function(j){t.done();return j},function(e){t.done();throw e});
+}
+function viaRaw(id){
+  var u=S.rawUrl;if(!u){try{u=localStorage.getItem('gtv.raw')}catch(x){}}
+  if(!u)u=RAW_FALLBACK_BASE+encodeURIComponent(id)+'/raw/snapshot.json';
+  var t=withTimeout(15000);
+  return fetch(u+(u.indexOf('?')>=0?'&':'?')+'ts='+Date.now(),{cache:'no-store',signal:t.signal}).then(function(r){
+    if(!r.ok)throw new Error('HTTP '+r.status+' from the backup link');
+    return r.json();
+  }).then(function(j){t.done();return j},function(e){t.done();throw e});
+}
+function saveLast(j){try{localStorage.setItem('gtv.snap',JSON.stringify(j))}catch(x){}}
+function loadLast(){
+  try{var t=localStorage.getItem('gtv.snap');if(!t)return null;var j=JSON.parse(t);return (j&&j.account)?j:null}catch(x){return null}
+}
 function poll(){
   if(S.fileMode||inflight){return}
   if(S.rateUntil&&Date.now()<S.rateUntil){renderAll();schedule();return}
   var id=gistId();
   if(!id){S.err='No data source on this device yet. Paste your access link or connect code below.';renderAll();return}
   inflight=true;
-  var ac=('AbortController' in window)?new AbortController():null,to=setTimeout(function(){ac&&ac.abort()},15000);
-  fetch('https://api.github.com/gists/'+encodeURIComponent(id)+'?ts='+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined,headers:{'Accept':'application/vnd.github+json'}}).then(function(r){
-    if(r.status===403||r.status===429){var reset=parseInt(r.headers.get('X-RateLimit-Reset')||'0',10);S.rateUntil=reset?reset*1000:Date.now()+15*60*1000;throw new Error('GitHub rate limit, backing off')}
-    if(!r.ok)throw new Error('HTTP '+r.status+' from GitHub');
-    return r.json();
-  }).then(function(g){
-    var files=g.files||{},f=files['snapshot.json']||files[Object.keys(files)[0]];
-    if(!f)throw new Error('gist has no snapshot.json');
-    if(f.truncated&&f.raw_url)return fetch(f.raw_url+'?ts='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
-    return JSON.parse(f.content);
-  }).then(function(j){accept(j);S.err=null;S.errN=0;S.rateUntil=0;S.lastOk=Date.now()}).catch(function(e){
+  viaApi(id).then(function(j){return {j:j,src:'api'}},function(e1){
+    if(e1&&e1.rate)throw e1;
+    return viaRaw(id).then(function(j){return {j:j,src:'raw'}},function(e2){throw e1});
+  }).then(function(o){
+    accept(o.j);S.src=o.src;saveLast(o.j);
+    S.err=null;S.errN=0;S.rateUntil=0;S.lastOk=Date.now();
+  }).catch(function(e){
     S.errN=Math.min(S.errN+1,5);
-    S.err='Can\u2019t reach the data ('+(e&&e.name==='AbortError'?'timeout':(e&&e.message)||e)+'). Showing the last data; retrying…';
-  }).then(function(){clearTimeout(to);inflight=false;renderAll();schedule()});
+    var why=(e&&(e.name==='AbortError'||e.name==='TimeoutError'))?'timeout':(e&&e.message)||e;
+    S.err='Can\u2019t reach the data ('+why+'). '+(S.snap?'Showing the last data saved on this phone':'Nothing saved on this phone yet')+'; retrying\u2026';
+  }).then(function(){inflight=false;renderAll();schedule()});
 }
 function accept(j){
   if(!j||typeof j!=='object'||!j.account)throw new Error('not a snapshot');
@@ -802,6 +834,7 @@ function renderStatus(){
 function updAgo(){
   var el=$('upd');
   if(S.fileMode&&S.snap){el.textContent='file · snapshot '+agoS(Date.now()/1000-(S.snap.asOfEpoch||0));return}
+  if(S.restored&&S.snap&&!S.lastOk){var a0=n(S.snap.asOfEpoch)?Date.now()/1000-S.snap.asOfEpoch:NaN;el.textContent='saved copy · data '+(n(a0)?agoS(a0):'—');return}
   if(!S.fetchedAt){el.textContent=S.err?'not connected':'loading…';return}
   var snapAge=n(S.snap.asOfEpoch)?Date.now()/1000-S.snap.asOfEpoch:NaN;
   el.textContent='data '+(n(snapAge)?agoS(snapAge):'—')+' · checked '+agoS((Date.now()-S.fetchedAt)/1000);
@@ -824,7 +857,7 @@ function renderAll(){
   flyDots();
   newTradeFx();
   updAgo();
-  $('foot').innerHTML='UI v4 · build '+esc(BUILD)+' · PAPER ACCOUNT · SIMULATED · no wallet, no keys, no orders<br>as of '+esc(S.snap.asOfMt||'')+' · '+esc(S.snap.asOfUtc||'')+' · refresh about every 60 s';
+  $('foot').innerHTML='UI v5 · build '+esc(BUILD)+' · PAPER ACCOUNT · SIMULATED · no wallet, no keys, no orders<br>as of '+esc(S.snap.asOfMt||'')+' · '+esc(S.snap.asOfUtc||'')+' · refresh about every 60 s';
   S.first=false;
 }
 function newTradeFx(){
@@ -898,6 +931,7 @@ if((location.protocol==='https:'||location.hostname==='localhost'||location.host
 }
 syncManifest();
 try{var tb=localStorage.getItem('gtv.tab');if(tb==='stocks'||tb==='crypto')setTab(tb)}catch(e){}
+(function(){if(!S.snap){var j=loadLast();if(j){try{accept(j);S.restored=true;renderAll()}catch(x){}}}})();
 syncManifest();renderConnect();poll();checkVersion();
 window.__gtv={S:S,renderAll:renderAll,accept:accept,poll:poll,setTab:setTab};
 })();
