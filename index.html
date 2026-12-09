@@ -12,19 +12,21 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
-:root{--bg:#05080d;--p:#0a111a;--p2:#0d1722;--ln:#17304a;--ln2:#102235;--tx:#e6edf5;--mut:#7d8da1;--dim:#51627a;--c:#22d3ee;--g:#34d399;--r:#fb7185;--y:#fbbf24;--v:#a78bfa;
+:root{--sat:env(safe-area-inset-top,0px);--bg:#05080d;--p:#0a111a;--p2:#0d1722;--ln:#17304a;--ln2:#102235;--tx:#e6edf5;--mut:#7d8da1;--dim:#51627a;--c:#22d3ee;--g:#34d399;--r:#fb7185;--y:#fbbf24;--v:#a78bfa;
  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
-body{margin:0;color:var(--tx);font:14px/1.4 var(--sans);background:
- radial-gradient(900px 420px at 85% -10%,rgba(34,211,238,.10),transparent 60%),
- radial-gradient(700px 400px at -10% 30%,rgba(167,139,250,.07),transparent 60%),var(--bg);
- padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));overflow-x:hidden;min-height:100vh}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
-.wrap{max-width:1180px;margin:0 auto;position:relative;z-index:1}
+body{margin:0;color:var(--tx);font:14px/1.4 var(--sans);background:var(--bg);
+ padding:0;overflow-x:hidden;min-height:100vh}
+/* no fixed scanline overlay: it frosted the top of the screen on iPhone */
+.wrap{max-width:1180px;margin:0 auto;position:relative;z-index:1;padding:0 max(10px,env(safe-area-inset-right,0px)) max(28px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+/* solid opaque top chrome under the Dynamic Island — no blur, no fade, no translucency */
+.chrome{position:sticky;top:0;z-index:40;background:var(--bg);padding:env(safe-area-inset-top,0px) 0 0;border:0}
+@supports (padding-top:constant(safe-area-inset-top)){.chrome{padding-top:constant(safe-area-inset-top)}}
+.chrome .wrap{padding-bottom:0}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;padding:10px 0 6px;background:var(--bg)}
 .mono{font-family:var(--mono)}
 /* header */
-.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .logo{font:800 15px var(--mono);letter-spacing:.14em;color:var(--c);text-shadow:0 0 14px rgba(34,211,238,.55)}
 .logo i{font-style:normal;color:var(--tx)}
 .badge{font:700 10px var(--mono);letter-spacing:.1em;color:var(--y);border:1px solid #5a4a0a;background:#1d1905;padding:3px 8px;border-radius:999px}
@@ -35,7 +37,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .status{font:11px var(--mono);color:var(--mut);margin-bottom:8px;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
 .status b{color:var(--tx);font-weight:600}
 #scanSrc{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
-.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;padding:6px 0 8px;background:linear-gradient(var(--bg) 70%,transparent);margin-bottom:2px}
+.tabs{display:flex;gap:6px;padding:6px 0 8px;background:var(--bg);margin:0}
 .tab{flex:1;background:var(--p);border:1px solid var(--ln);color:var(--mut);border-radius:10px;padding:9px 0;font:700 12px var(--mono);letter-spacing:.12em;text-align:center}
 .tab.on{color:var(--bg);background:var(--c);border-color:var(--c);box-shadow:0 0 18px rgba(34,211,238,.35)}
 .tab small{display:block;font:500 9px var(--mono);letter-spacing:.06em;opacity:.8}
@@ -165,32 +167,56 @@ input[type=search],input[type=text]{width:100%;background:#03060a;border:1px sol
 .hide{display:none!important}
 @media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}.span2{grid-column:1/3}.bal{font-size:60px}.kb{grid-template-columns:repeat(4,1fr)}.legend{grid-template-columns:repeat(6,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#connect{margin:10px 0}
+#connect p{margin:0 0 12px;line-height:1.55;color:var(--mut);font:13px/1.5 var(--sans)}
+#connect .btn.primary,#connectBtn{width:100%;margin-top:4px;padding:14px 12px;font:700 14px var(--mono);letter-spacing:.08em;background:var(--c);color:var(--bg);border-color:var(--c);min-height:44px;border-radius:10px}
+#connectMsg{min-height:1.2em}
+.glow{position:relative}
+.glow::before{content:"";position:absolute;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:0;background:
+ radial-gradient(900px 420px at 85% 0,rgba(34,211,238,.10),transparent 60%),
+ radial-gradient(700px 400px at -10% 40%,rgba(167,139,250,.07),transparent 60%)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <span class="logo">GROK<i>·</i>TRADE</span>
-    <span class="badge">PAPER ACCOUNT · SIMULATED</span>
-    <span class="sp"></span>
-    <button class="btn" id="gear" aria-label="Settings">⚙</button>
+<header class="chrome">
+  <div class="wrap">
+    <div class="top">
+      <span class="logo">GROK<i>·</i>TRADE</span>
+      <span class="badge">PAPER ACCOUNT · SIMULATED</span>
+      <span class="sp"></span>
+      <button class="btn" id="gear" aria-label="Settings">⚙</button>
+    </div>
+    <div class="status">
+      <span class="pill n" id="pill"><i></i><span id="pilltx">connecting…</span></span>
+      <span><span id="scanSrc"></span> <span id="upd">not loaded yet</span></span>
+      <span id="feednote"></span>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="crypto">CRYPTO<small>memecoin desk</small></button>
+      <button class="tab" data-tab="stocks">STOCKS<small id="stockSub">momentum desk</small></button>
+    </div>
   </div>
-  <div class="status">
-    <span class="pill n" id="pill"><i></i><span id="pilltx">connecting…</span></span>
-    <span><span id="scanSrc"></span> <span id="upd">not loaded yet</span></span>
-    <span id="feednote"></span>
+</header>
+<div class="wrap glow">
+  <div id="connect" class="pan hide">
+    <div class="lab">CONNECT THIS DEVICE</div>
+    <p>The Home Screen icon opened without your access link, so this copy has nothing to load yet. Paste the full access link, or the connect code, then tap Connect. It is saved on this phone only.</p>
+    <form id="connectForm" action="#" method="get">
+      <input type="text" id="code" name="gtv-code" placeholder="Access link or connect code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" inputmode="text">
+      <button class="btn primary" type="submit" id="connectBtn">Connect</button>
+    </form>
+    <div class="empty" id="connectMsg" style="font-size:10px;margin-top:8px">You will not need to paste it again on this device.</div>
   </div>
   <div id="settings" class="pan hide" style="margin-bottom:10px">
     <div class="ph">Data source</div>
-    <input type="text" id="url" placeholder="Access link or gist id" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <div class="fl"><button class="btn" id="saveurl">Save &amp; refresh</button><button class="btn" id="loadfile">Load snapshot file…</button><button class="btn" id="hardreload">Reload app</button><input type="file" id="file" accept=".json,application/json" hidden></div>
-    <div class="empty" style="font-size:10px">Read-only viewer · no trading controls. The #g= hash is saved on this device.</div>
+    <form id="srcForm" action="#" method="get">
+      <input type="text" id="url" placeholder="Access link or connect code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" inputmode="text">
+      <div class="fl"><button class="btn" id="saveurl" type="submit">Save &amp; refresh</button><button class="btn" id="loadfile" type="button">Load snapshot file…</button><button class="btn" id="hardreload" type="button">Reload app</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    </form>
+    <div class="empty" style="font-size:10px">Read-only viewer · no trading controls. The code is saved on this device.</div>
   </div>
   <div id="banners"></div>
-  <div class="tabs">
-    <button class="tab on" data-tab="crypto">CRYPTO<small>memecoin desk</small></button>
-    <button class="tab" data-tab="stocks">STOCKS<small id="stockSub">momentum desk</small></button>
-  </div>
 
   <main id="tab-crypto" class="grid two">
     <section class="pan hero span2" id="pHero">
@@ -289,7 +315,7 @@ input[type=search],input[type=text]{width:100%;background:#03060a;border:1px sol
 <script>
 (function(){
 'use strict';
-var BUILD='20261206-0740';
+var BUILD='20261208-1933';
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v){return typeof v==='number'&&isFinite(v)}
@@ -321,9 +347,12 @@ function gistId(){
 }
 function parseGistFrom(t){
   if(!t)return '';
-  var m=String(t).match(/(?:[?#&]g=|gist\.github\.com\/(?:[^/]+\/)?|githubusercontent\.com\/[^/]+\/)([a-fA-F0-9]{20,})/);
-  if(m)return m[1];
-  if(/^[a-fA-F0-9]{20,}$/.test(String(t).trim()))return String(t).trim();
+  t=String(t).replace(/[\s\u200b\u200c\u200d\ufeff]/g,'').replace(/[“”‘’]/g,'');
+  var m=t.match(/[?#&]g=([a-fA-F0-9]{20,})/i);
+  if(m)return m[1].toLowerCase();
+  m=t.match(/(?:gist\.github\.com\/(?:[^/]+\/)?|githubusercontent\.com\/[^/]+\/)([a-fA-F0-9]{20,})/i);
+  if(m)return m[1].toLowerCase();
+  if(/^[a-fA-F0-9]{20,}$/i.test(t))return t.toLowerCase();
   return '';
 }
 var inflight=false,pollTimer=null;
@@ -337,7 +366,7 @@ function poll(){
   if(S.fileMode||inflight){return}
   if(S.rateUntil&&Date.now()<S.rateUntil){renderAll();schedule();return}
   var id=gistId();
-  if(!id){S.err='No data source yet. Open your private access link, or tap ⚙ to load a snapshot file.';renderAll();$('settings').classList.remove('hide');return}
+  if(!id){S.err='No data source on this device yet. Paste your access link or connect code below.';renderAll();return}
   inflight=true;
   var ac=('AbortController' in window)?new AbortController():null,to=setTimeout(function(){ac&&ac.abort()},15000);
   fetch('https://api.github.com/gists/'+encodeURIComponent(id)+'?ts='+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined,headers:{'Accept':'application/vnd.github+json'}}).then(function(r){
@@ -753,7 +782,7 @@ function updAgo(){
 }
 function renderBanners(){
   var h='';
-  if(S.err)h+='<div class="banner err">'+esc(S.err)+'</div>';
+  if(S.err&&!(!gistId()&&!S.fileMode&&!S.snap))h+='<div class="banner err">'+esc(S.err)+'</div>';
   if(S.snap&&S.snap.scanIsSample)h+='<div class="banner">SAMPLE scan data (scanner log not live yet).</div>';
   if(S.newVer)h+='<div class="banner upd" id="updBanner">New version available — tap to reload</div>';
   $('banners').innerHTML=h;
@@ -769,7 +798,7 @@ function renderAll(){
   flyDots();
   newTradeFx();
   updAgo();
-  $('foot').innerHTML='UI v2 · build '+esc(BUILD)+' · PAPER ACCOUNT · SIMULATED · no wallet, no keys, no orders<br>as of '+esc(S.snap.asOfMt||'')+' · '+esc(S.snap.asOfUtc||'')+' · refresh about every 60 s';
+  $('foot').innerHTML='UI v3 · build '+esc(BUILD)+' · PAPER ACCOUNT · SIMULATED · no wallet, no keys, no orders<br>as of '+esc(S.snap.asOfMt||'')+' · '+esc(S.snap.asOfUtc||'')+' · refresh about every 60 s';
   S.first=false;
 }
 function newTradeFx(){
@@ -783,18 +812,45 @@ function setTab(t){
   document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===t)});
   $('tab-crypto').classList.toggle('hide',t!=='crypto');$('tab-stocks').classList.toggle('hide',t!=='stocks');
   if(S.snap){if(t==='stocks'){var k=K();if(k)k._drawn=false;renderStocks()}else{eqDrawn=false;renderEq()}}
+  if(typeof renderConnect==='function')renderConnect();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){setTab(b.getAttribute('data-tab'))}});
 $('gear').onclick=function(){$('settings').classList.toggle('hide');var g=gistId();$('url').value=g?(location.origin+location.pathname+'#g='+g):''};
-$('saveurl').onclick=function(){var v=$('url').value.trim(),g=parseGistFrom(v);if(g){try{localStorage.setItem('gtv.gist',g)}catch(e){}if(history.replaceState)history.replaceState(null,'','#g='+g)}S.fileMode=false;S.err=null;poll()};
+function saveSource(v,msgEl){
+  var g=parseGistFrom(v);
+  if(!g){if(msgEl){msgEl.textContent='That doesn\u2019t look like the access link or connect code. Paste the full link (it ends with #g=\u2026) or the code itself.';msgEl.style.color='var(--r)'}return false}
+  try{localStorage.setItem('gtv.gist',g)}catch(e){}
+  if(history.replaceState)history.replaceState(null,'','#g='+g);
+  S.fileMode=false;S.err=null;syncManifest();renderConnect();poll();return true;
+}
+$('srcForm').addEventListener('submit',function(e){e.preventDefault();if(saveSource($('url').value.trim()))$('settings').classList.add('hide')});
+$('connectForm').addEventListener('submit',function(e){e.preventDefault();saveSource($('code').value.trim(),$('connectMsg'))});
+function renderConnect(){
+  var c=$('connect');if(!c)return;
+  var need=!gistId()&&!S.fileMode;
+  c.classList.toggle('hide',!need);
+  ['tab-crypto','tab-stocks'].forEach(function(id){if(need)$(id).classList.add('hide')});
+  if(!need&&S.tab){$('tab-'+S.tab).classList.remove('hide')}
+}
+/* iOS home-screen apps get their own storage and open the manifest start_url, which drops #g=.
+   So the manifest is built in the page: when this device knows its code, start_url carries ?g=<code>. The repo file stays generic. */
+function syncManifest(){
+  var g=gistId(),base=location.origin+location.pathname.replace(/[^/]*$/,'');
+  var man={name:'Grok Trade',short_name:'Grok Trade',description:'Paper trading viewer (simulated money only)',
+    start_url:base+(g?'?g='+g:''),scope:base,display:'standalone',orientation:'portrait',background_color:'#05080d',theme_color:'#05080d',
+    icons:[{src:base+'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:base+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:base+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+  var l=document.querySelector('link[rel=manifest]');
+  if(!l){l=document.createElement('link');l.rel='manifest';document.head.appendChild(l)}
+  l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man));
+}
 $('loadfile').onclick=function(){$('file').click()};
 $('hardreload').onclick=hardReload;
 $('file').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var r=new FileReader();r.onload=function(){try{S.fileMode=true;accept(JSON.parse(r.result));S.err=null;renderAll()}catch(e){S.fileMode=false;S.err='That file isn\u2019t a valid snapshot.json ('+e.message+')';renderBanners()}};r.readAsText(f)};
 $('q').oninput=function(){if(S.snap)renderFeed()};
 $('moretr').onclick=function(){S.shownTrades+=10;renderTrades()};
 $('morefeed').onclick=function(){S.shownScans+=40;renderFeed()};
-document.addEventListener('visibilitychange',function(){if(!document.hidden){if(!S.lastOk||Date.now()-S.lastOk>45000)poll();checkVersion();if(S.snap)updAgo()}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){if(!S.lastOk||Date.now()-S.lastOk>45000)renderConnect();poll();checkVersion();if(S.snap)updAgo()}});
 
 /* timers (all pause when the page is hidden) */
 setInterval(function(){if(vis())updAgo()},1000);
@@ -814,9 +870,9 @@ setInterval(function(){if(vis())checkVersion()},300000);
 if((location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){});
 }
-(function(){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l)})();
+syncManifest();
 try{var tb=localStorage.getItem('gtv.tab');if(tb==='stocks'||tb==='crypto')setTab(tb)}catch(e){}
-poll();checkVersion();
+syncManifest();renderConnect();poll();checkVersion();
 window.__gtv={S:S,renderAll:renderAll,accept:accept,poll:poll,setTab:setTab};
 })();
 </script>
