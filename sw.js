@@ -1,5 +1,5 @@
 /* Grok Trade service worker: network-first for the app shell. Never caches snapshot.json or GitHub gist/API data. */
-const C = 'grok-trade-shell-v4';
+const C = 'grok-trade-shell-v5';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));

@@ -176,6 +176,11 @@ input[type=search],input[type=text]{width:100%;background:#03060a;border:1px sol
 .glow::before{content:"";position:absolute;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:0;background:
  radial-gradient(900px 420px at 85% 0,rgba(34,211,238,.10),transparent 60%),
  radial-gradient(700px 400px at -10% 40%,rgba(167,139,250,.07),transparent 60%)}
+.srctag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;border:1px solid var(--c);color:var(--c);letter-spacing:.08em;font-size:9px}
+.srctag.v1{border-color:var(--y);color:var(--y)}
+.vsw{display:inline-flex;gap:0;margin-top:8px;border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+.vsw button{background:transparent;border:0;color:var(--mut);font:700 10px var(--mono);letter-spacing:.08em;padding:6px 12px;min-height:30px}
+.vsw button.on{background:var(--c);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -220,7 +225,8 @@ input[type=search],input[type=text]{width:100%;background:#03060a;border:1px sol
 
   <main id="tab-crypto" class="grid two">
     <section class="pan hero span2" id="pHero">
-      <div class="lab">PAPER BALANCE · MEMECOIN DESK <span id="runtag" class="cy"></span></div>
+      <div class="lab">PAPER BALANCE · MEMECOIN DESK <span id="srcTag" class="srctag">v2 · box copy</span> <span id="runtag" class="cy"></span></div>
+      <div class="vsw" id="vsw" role="group" aria-label="Crypto bot version"><button type="button" class="on" data-v="v2">v2</button><button type="button" data-v="v1">v1 (old)</button></div>
       <div class="bal" id="bal">—</div>
       <div class="pnl" id="pnl"></div>
       <div class="chips" id="heroChips"></div>
@@ -315,7 +321,7 @@ input[type=search],input[type=text]{width:100%;background:#03060a;border:1px sol
 <script>
 (function(){
 'use strict';
-var BUILD='20261208-1933';
+var BUILD='20261209-0742';
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v){return typeof v==='number'&&isFinite(v)}
@@ -462,9 +468,13 @@ function legendHtml(stages){return stages.map(function(s,i){return '<div class="
 function bindLegend(host,stages){host.querySelectorAll('[data-lg]').forEach(function(el){el.onclick=function(){stageSheet(stages[+el.getAttribute('data-lg')])}})}
 
 /* ======================= crypto tab ======================= */
-function C(){return S.snap&&S.snap.desks&&S.snap.desks.crypto}
+/* crypto source: the snapshot's top-level crypto fields are v2 (box copy). snapshot.v1 holds the old v1 bot for the small toggle. */
+function cv1(){return S.cryptoVer==='v1'&&S.snap&&S.snap.v1}
+function CV(){var s=S.snap||{};if(cv1()){var v=s.v1;return {account:v.account||{},closedTrades:v.closedTrades||[],openPositions:v.openPositions||[],scans:v.scans||[]}}
+  return {account:s.account||{},closedTrades:s.closedTrades||[],openPositions:s.openPositions||[],scans:s.scans||[]}}
+function C(){if(cv1())return S.snap.v1.desk;return S.snap&&S.snap.desks&&S.snap.desks.crypto}
 function renderHero(){
-  var s=S.snap,a=s.account||{},c=C()||{};
+  var s=S.snap,a=CV().account,c=C()||{};
   var el=$('bal'),to=a.balance;
   if(S.balShown==null){countTo(el,a.startCash||1000,to,usd,1100)}else if(S.balShown!==to){countTo(el,S.balShown,to,usd,900);var up=to>S.balShown;$('pHero').classList.remove('pulse-g','pulse-r');void $('pHero').offsetWidth;$('pHero').classList.add(up?'pulse-g':'pulse-r')}
   S.balShown=to;
@@ -626,7 +636,7 @@ var eqDrawn=false;
 function renderEq(){
   var c=C();if(!c||!c.equity_chart)return;var q=c.equity_chart;
   eqChart($('eqSvg'),q.points,q.start,q.spanSec,q.ticks,q.markers,S.eqMode,!eqDrawn);eqDrawn=true;
-  var vs=q.points.map(function(p){return p.v}),a=S.snap.account;
+  var vs=q.points.map(function(p){return p.v}),a=CV().account;
   $('eqSub').textContent=q.startLabel+' → '+q.endLabel+' MT · low '+usd(Math.min.apply(null,vs))+' · high '+usd(Math.max.apply(null,vs));
 }
 /* ---- positions ---- */
@@ -644,7 +654,7 @@ function renderPos(){
   $('positions').querySelectorAll('[data-p]').forEach(function(el){el.onclick=function(){var p=ps[+el.getAttribute('data-p')];openSheet('<h3>$'+esc(p.sym)+' <span class="'+cls(p.pnlPct)+'">'+spct(p.pnlPct)+'</span></h3><div class="mint">'+esc(p.mint)+copyBtn(p.mint)+'</div>'+kv([['Entry',esc(p.entry)],['Last',esc(p.last)],['Cost',usd(p.cost)],['Est. value',usd(p.estValue)],['P&L',susd(p.pnlUsd)],['Held',age(p.heldMin)],['Liquidity',compact(p.liq)]]))}});
 }
 function renderTrades(){
-  var s=S.snap,ts=s.closedTrades||[];
+  var s=CV(),ts=s.closedTrades||[];
   $('trMeta').textContent=((s.account||{}).closedCount||ts.length)+' closed';
   $('trades').innerHTML=ts.length?ts.slice(0,S.shownTrades).map(function(t,i){return '<div class="row'+(S.newTrade[trkey(t)]?' scan new':'')+'" data-t="'+i+'"><div><div class="t">$'+esc(t.symbol||'?')+' <span class="mint">'+esc(short(t.mint))+'</span></div><div class="m">'+esc(dtm(t.exitTs))+' · held '+age(t.holdMin)+(n(t.peakMult)?' · peak '+t.peakMult.toFixed(2)+'×':'')+'<br>'+esc(t.reason||'')+'</div></div><div class="r '+cls(t.pnlUsd)+'">'+spct(t.pnlPct)+'<small>'+susd(t.pnlUsd)+'</small></div></div>'}).join(''):'<div class="empty">No closed trades yet.</div>';
   $('moretr').classList.toggle('hide',ts.length<=S.shownTrades);
@@ -653,7 +663,7 @@ function renderTrades(){
 /* ---- live scan feed ---- */
 var FEEDF=[['past','PAST SCOUT'],['all','ALL'],['rug','RUG'],['holders','HOLDERS'],['heat','HEAT'],['entered','ENTERED']];
 function renderFeed(){
-  var s=S.snap,all=s.scans||[],q=$('q').value.trim().toLowerCase(),f=S.feedF;
+  var s=CV(),all=s.scans||[],q=$('q').value.trim().toLowerCase(),f=S.feedF;
   $('feedFilters').innerHTML=FEEDF.map(function(x){return '<button class="fc'+(x[0]===f?' on':'')+'" data-f="'+x[0]+'">'+x[1]+'</button>'}).join('');
   $('feedFilters').querySelectorAll('.fc').forEach(function(b){b.onclick=function(){S.feedF=b.getAttribute('data-f');renderFeed()}});
   var list=all.filter(function(r){
@@ -682,10 +692,26 @@ function renderLag(){
 }
 function renderCrypto(){
   var s=S.snap;
+  renderVerSwitch();
   renderHero();
   if(!C()){$('ringSvg').innerHTML='<div class="empty">Desk visuals aren\u2019t in the snapshot yet.</div>'}else{renderRing();renderRadar();renderKanban();renderLog();renderEq();renderPos()}
   renderTrades();renderFeed();renderLag();
 }
+
+/* v2 / v1 toggle (v2 is the default) */
+function renderVerSwitch(){
+  var has1=!!(S.snap&&S.snap.v1),w=$('vsw');if(!w)return;
+  w.style.display=has1?'inline-flex':'none';
+  if(!has1)S.cryptoVer='v2';
+  w.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===S.cryptoVer)});
+  var t=$('srcTag');
+  if(S.cryptoVer==='v1'){t.textContent='v1 · old bot';t.className='srctag v1'}
+  else{t.textContent=(S.snap&&S.snap.cryptoSource&&S.snap.cryptoSource.label)||'v2';t.className='srctag'}
+}
+(function(){var w=$('vsw');if(!w)return;w.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  S.cryptoVer=b.getAttribute('data-v');try{localStorage.setItem('gtv.cver',S.cryptoVer)}catch(x){}
+  S.balShown=null;eqDrawn=false;renderAll()})})();
+try{var cv0=localStorage.getItem('gtv.cver');if(cv0==='v1')S.cryptoVer='v1'}catch(e){}
 
 /* ======================= stocks tab ======================= */
 function K(){return S.snap&&S.snap.desks&&S.snap.desks.stocks}
@@ -798,7 +824,7 @@ function renderAll(){
   flyDots();
   newTradeFx();
   updAgo();
-  $('foot').innerHTML='UI v3 · build '+esc(BUILD)+' · PAPER ACCOUNT · SIMULATED · no wallet, no keys, no orders<br>as of '+esc(S.snap.asOfMt||'')+' · '+esc(S.snap.asOfUtc||'')+' · refresh about every 60 s';
+  $('foot').innerHTML='UI v4 · build '+esc(BUILD)+' · PAPER ACCOUNT · SIMULATED · no wallet, no keys, no orders<br>as of '+esc(S.snap.asOfMt||'')+' · '+esc(S.snap.asOfUtc||'')+' · refresh about every 60 s';
   S.first=false;
 }
 function newTradeFx(){
